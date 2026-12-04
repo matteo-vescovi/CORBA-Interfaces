@@ -1,3 +1,157 @@
+# OMG CORBA SPECIFICATION
+
+LaTeX / MarkDown sources
+
+## CORBA specification containerized authoring environment on Windows
+
+ - Install Rancher Desktop on Windows for Docker environment (pick Moby docker execution environment)
+ - Install WSL (default Ubuntu distribution)
+ - Start Rancher Desktop (it must be running for docker containers to be usable)
+     - Or Restart just to be sure
+     - (sometimes tlmgr step fails if Rancher is not restarted after machine wakeup from hibernate, sometimes it is the umbrella services that block access to the repository we need to download from)
+ - Toggle Preferences -> WSL -> Integrations -> Ubuntu check to ticked
+ - Enter ‘wsl’, you can now just ‘make pandoc check’ in the LaTeX document production repository
+
+
+
+## CORBA specification authoring environment on Windows
+
+### MSYS2 environment
+
+The LaTeX authoring environment currently used to build the CORBA specification
+on a Windows platform is based on MSYS2: https://www.msys2.org/
+
+After installing the base MSYS2 environment packages, install the following TeXLive packages:
+```
+pacman -S \
+  mingw-w64-ucrt-x86_64-texlive-bibtex-extra \
+  mingw-w64-ucrt-x86_64-texlive-bin \
+  mingw-w64-ucrt-x86_64-texlive-core \
+  mingw-w64-ucrt-x86_64-texlive-font-utils \
+  mingw-w64-ucrt-x86_64-texlive-fonts-recommended \
+  mingw-w64-ucrt-x86_64-texlive-latex-extra \
+  mingw-w64-ucrt-x86_64-texlive-latex-recommended \
+  mingw-w64-ucrt-x86_64-texlive-pictures \
+  mingw-w64-ucrt-x86_64-texlive-plain-generic
+```
+
+In order to import SVG images in the LaTeX, you will need inkscape:
+```
+pacman -S \
+  mingw-w64-ucrt-x86_64-inkscape
+```
+
+The OMG LaTeX production tool requires PIP and make:
+```
+pacman -S \
+  mingw-w64-ucrt-x86_64-python-pip \
+  make
+```
+
+
+### Enable pdflatex shell-escape
+
+Create a latexmkrc file with the following contents:
+```
+$pdflatex = 'pdflatex --shell-escape';
+```
+
+
+### Pandoc
+
+The MarkDown to LaTeX conversion step requires Pandoc: https://pandoc.org/
+Grab the latest Windows installer and install it.
+Don't forget to add Pandoc to your PATH, i.e.:
+```
+export PATH=$PATH:/c/Users/mvescovi/AppData/Local/PanDoc
+```
+
+
+## MSDA OMG core tweaks
+
+The current version of OMG MDSA core requires a couple of changes to work in the MSYS2 LaTeX authoring environment:
+
+```
+$ cd mdsa-omg-core/ && git diff
+diff --git a/_core.mk b/_core.mk
+index 1956769..22daad9 100644
+--- a/_core.mk
++++ b/_core.mk
+@@ -105,4 +105,4 @@ ${build}/%.yaml: ./%.yaml
+ # SVG is the only format formally accepted by OMG for documents
+ ${build}/Images/%.svg: ./Images/%.svg
+        echo $<
+-       cp $< $0
++       cp $< $@
+diff --git a/omgLaTeX.yaml b/omgLaTeX.yaml
+index 7000d6d..5a37cae 100644
+--- a/omgLaTeX.yaml
++++ b/omgLaTeX.yaml
+@@ -1,3 +1,4 @@
++from: gfm
+ to: latex
+ table-caption-position: below
+ figure-caption-position: below
+diff --git a/omg_specification.sty b/omg_specification.sty
+index 3e51a50..365284a 100644
+--- a/omg_specification.sty
++++ b/omg_specification.sty
+@@ -154,7 +154,7 @@
+ \renewcommand\appendixname{Annex}
+
+ %%% Bibliographies
+-\usepackage[style=alphabetic]{biblatex}
++\usepackage[style=alphabetic,backend=bibtex]{biblatex}
+ \usepackage[utf8]{inputenc}
+ \usepackage{csquotes}
+ \DeclareBibliographyCategory{normative}
+
+```
+
+
+# FrameMaker to MarkDown conversion
+
+The CORBA specification source format has been FrameMaker since its inception.
+
+## Tools Used in the content conversion
+
+Writage: Microsoft Word plugin that copies formatted text and outputs into MarkDown.
+
+The conversion process required pretty extensive manual cleanup and formatting work.
+
+The bulk of this work was done manually to ensure that the source document and the newly outputted MarkDown PDF document were similar.
+
+
+## Validation of migrated content
+
+The writing team that worked on this project validated the documents and the text against the previous editions.
+
+This validation included the following:
+- Formatting of the PDF files
+- Validation of PDF files
+- Text validation using the tool Beyond Compare
+
+Extracted all text from the Original and Markdown generated PDF and ran a text diff.
+- Spot checks when necessary
+
+
+## Conversion of images and diagrams to scalable vector graphics
+
+Images were initially extracted from the PDFs in PNG/JPG format by taking a snip (snapshot) of the rendered PDFs.
+
+The Object Management Group (OMG) and other standardization bodies that consume the CORBA specification (such as the International Organization for Standardization (ISO) require the graphics to be in scalable vector format in the specification sources and targets.
+
+They cannot be raster graphics (PNG, JPG) because no matter the resolution of the graphics, they’ll look grainy when you zoom in close enough. On the contrary, vector graphics can be scaled up as much as one wants, with no degradation, since they contain drawing instructions rather than RGB values for each of the pixels in the image.
+
+To convert the graphic diagrams in the CORBA 3.4 spec to SVG, the following steps were manually carried out for each diagram:
+- open the original CORBA 3.4 PDF document in the open-source vector graphics editing tool Inkscape
+- select and copy (after ungrouping as necessary) the elements constituting the diagram from the rest of the document
+- paste the diagram elements into a new SVG file
+- editing the MarkDown sources to refer to the newly created SVG file rather than the previous PNG/JPG file
+
+
+Following text is from the https://github.com/ObjectManagementGroup/mdsa-omg-spec repo README.md:
+
 # OMG MDSA - SPECIFICATION
 The OMG's Model Driven Specification Authoring process is a new technique for creating OMG specifications. There are three main parts: Document creation, collaboration, and model generated content. The latter two are optional, but strongly suggested.
 
